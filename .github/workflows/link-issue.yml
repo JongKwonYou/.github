@@ -1,0 +1,79 @@
+# PR 본문에 Closes #<번호> 를 채워 Issue 와 연결한다.
+#
+# 이 연결이 있어야 Project 보드의 내장 워크플로
+# (Pull request linked to issue / Pull request merged) 가 발동한다.
+#
+# 브랜치명 규칙: <타입>/<번호>-<슬러그>  예) improvement/114-pharmacy-chat-ui
+# github-workflow 의 create-issue.sh 가 Issue 생성 직후 이 형식으로 브랜치를 만든다.
+#
+# 이 파일은 JongKwonYou/github-workflow 의 workflows/link-issue.yml 이 원본이다.
+# 수정은 그쪽에서 하고 scripts/link-pr.sh install-workflow 로 배포한다.
+
+name: Link PR to issue
+
+on:
+  pull_request:
+    types: [opened, reopened, edited]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: write
+
+jobs:
+  link:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fill "Closes #<number>" from branch name
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+
+          # 브랜치명에서 Issue 번호를 뽑는다. release/2.4.7 같은 오탐을 막으려고
+          # 보수적으로 매칭한다.
+          num="$(printf '%s' "$HEAD_REF" \
+            | grep -oiE '(issue[-_/]?|#)[0-9]+' | grep -oE '[0-9]+' | head -1 || true)"
+          if [ -z "$num" ]; then
+            num="$(printf '%s' "$HEAD_REF" \
+              | grep -oE '(^|/)[0-9]+-' | grep -oE '[0-9]+' | head -1 || true)"
+          fi
+          if [ -z "$num" ]; then
+            echo "브랜치명에 Issue 번호가 없습니다: $HEAD_REF"
+            exit 0
+          fi
+
+          # 실제로 존재하는 Issue 인지 확인한다. PR 번호를 Issue 로 착각하면 안 된다.
+          if ! gh issue view "$num" --repo "$REPO" --json number >/dev/null 2>&1; then
+            echo "Issue #$num 를 찾지 못했습니다. 건너뜁니다."
+            exit 0
+          fi
+
+          new_body="$(NUM="$num" python3 - <<'PY'
+          import os, re, sys
+
+          num  = os.environ["NUM"]
+          body = os.environ.get("PR_BODY") or ""
+
+          # HTML 주석 안의 예시(Closes #123)를 실제 연결로 오인하면 안 된다.
+          visible = re.sub(r"<!--.*?-->", "", body, flags=re.S)
+
+          kw = r"(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)"
+          if re.search(kw + r"\s*:?\s*#\d+", visible, re.I):
+              sys.exit(1)   # 이미 연결되어 있다. 건드리지 않는다.
+
+          # 템플릿의 빈 자리(Closes #)를 먼저 채운다. 없으면 맨 위에 한 줄 추가한다.
+          filled, n = re.subn(kw + r"\s*#(?!\d)", f"Closes #{num}", body, count=1, flags=re.I)
+          if n == 0:
+              filled = f"Closes #{num}\n\n{body}" if body.strip() else f"Closes #{num}\n"
+
+          sys.stdout.write(filled)
+          PY
+          )" || { echo "이미 Issue 와 연결되어 있습니다."; exit 0; }
+
+          printf '%s' "$new_body" | gh pr edit "$PR_NUMBER" --repo "$REPO" --body-file -
+          echo "PR #$PR_NUMBER -> Closes #$num"
