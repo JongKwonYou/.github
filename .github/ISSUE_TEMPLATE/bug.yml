@@ -1,0 +1,128 @@
+name: 버그 신고
+description: 오류 또는 비정상 동작을 등록할 때 사용합니다.
+title: "[Bug] "
+labels: []
+assignees: []
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        문제를 재현할 수 있도록 실제 결과와 재현 절차를 구체적으로 작성해 주세요.
+        실제 개인정보, 인증정보, 운영 비밀값은 첨부하지 마세요.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 발생 현상
+      description: 현재 발생한 문제를 작성해 주세요.
+      placeholder: |
+        예:
+        동일 전화번호 회원 목록에서 두 번째 회원을 선택했지만 첫 번째 회원의 정보가 표시됩니다.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 재현 절차
+      description: 문제가 발생하는 순서를 작성해 주세요.
+      placeholder: |
+        1. 회원 조회 화면에 진입한다.
+        2. 전화번호 뒤 4자리를 입력한다.
+        3. 두 번째 회원을 선택한다.
+        4. 확인 버튼을 누른다.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대 결과
+      description: 정상적으로 동작해야 하는 결과를 작성해 주세요.
+      placeholder: 선택한 두 번째 회원의 정보가 표시되어야 합니다.
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 실제 결과
+      description: 현재 실제로 발생하는 결과를 작성해 주세요.
+      placeholder: 첫 번째 회원의 정보가 표시됩니다.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: 발생 빈도
+      options:
+        - 항상 발생
+        - 자주 발생
+        - 간헐적으로 발생
+        - 한 번만 확인
+        - 확인되지 않음
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: 발생 환경
+      description: 확인 가능한 범위에서 작성해 주세요.
+      placeholder: |
+        - Platform:
+        - OS:
+        - Device 또는 Browser:
+        - App 또는 Build version:
+        - 배포 환경: Local / Dev / Staging / Production
+    validations:
+      required: true
+
+  - type: textarea
+    id: impact
+    attributes:
+      label: 영향 범위
+      description: 사용자, 데이터, 결제, 개인정보 등에 미치는 영향을 작성해 주세요.
+      placeholder: |
+        - 영향 사용자:
+        - 데이터 영향:
+        - 업무 중단 여부:
+        - 우회 방법:
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 참고 자료
+      description: 로그, 화면 캡처, 영상, 관련 Issue를 첨부해 주세요. 개인정보는 반드시 제거해 주세요.
+      placeholder: |
+        - 화면 캡처:
+        - 오류 로그:
+        - 관련 Issue:
+    validations:
+      required: false
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: 완료 조건
+      placeholder: |
+        - [ ] 위 재현 절차에서 문제가 발생하지 않는다.
+        - [ ] 정상 시나리오에 회귀가 없다.
+        - [ ] 관련 테스트가 추가된다.
+        - [ ] 원인과 수정 내용이 PR에 기록된다.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: 작성 확인
+      options:
+        - label: 중복 Issue가 있는지 확인했습니다.
+          required: true
+        - label: 실제 개인정보와 비밀값을 제거했습니다.
+          required: true
